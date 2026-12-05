@@ -27,6 +27,7 @@ if (!function_exists('rbFecha')) {
 
 $mensajes = [
     'creado'              => ['tipo' => 'ok',    'texto' => 'Registro creado correctamente.'],
+    'creado_multiple'     => ['tipo' => 'ok',    'texto' => 'Registros creados correctamente. Los artículos quedaron agrupados en una sola operación.'],
     'actualizado'         => ['tipo' => 'ok',    'texto' => 'Registro actualizado correctamente.'],
     'anulado'             => ['tipo' => 'warn',  'texto' => 'Registro anulado correctamente. Permanece visible en el listado con estado ANULADO.'],
     'ya_anulado'          => ['tipo' => 'error', 'texto' => 'El registro ya se encontraba anulado.'],

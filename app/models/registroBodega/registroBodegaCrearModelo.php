@@ -83,6 +83,52 @@ class RegistroBodegaCrearModelo
      */
     public function insertarRegistro(array $datos)
     {
+        return $this->ejecutarInsert($datos);
+    }
+
+    /**
+     * Inserta varios artículos de una misma operación dentro de una transacción.
+     *
+     * $globales son los datos compartidos por toda la operación (tipo, fecha,
+     * bodega, remisión, destino...) y cada ítem aporta su nombre, código y
+     * cantidad. Si una sola fila falla, se revierte toda la operación.
+     *
+     * @return array{ok: bool, insertados: int}
+     */
+    public function insertarRegistrosMultiples(array $globales, array $items)
+    {
+        $insertados = 0;
+
+        try {
+            $this->conn->beginTransaction();
+
+            foreach ($items as $item) {
+                $datos = array_merge($globales, $item);
+
+                if ($this->ejecutarInsert($datos) === false) {
+                    throw new RuntimeException('No fue posible insertar uno de los artículos.');
+                }
+
+                $insertados++;
+            }
+
+            $this->conn->commit();
+
+            return ['ok' => true, 'insertados' => $insertados];
+        } catch (Throwable $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            error_log("Error al insertar registros_bodega (operación múltiple): " . $e->getMessage());
+            return ['ok' => false, 'insertados' => 0];
+        }
+    }
+
+    /**
+     * Ejecuta el INSERT de un único registro. Devuelve el ID creado o false.
+     */
+    private function ejecutarInsert(array $datos)
+    {
         try {
             $sql = "INSERT INTO registro_bodega
                         (tipo_movimiento, fecha_movimiento, nombre_articulo, codigo_referencia,
@@ -97,15 +143,15 @@ class RegistroBodegaCrearModelo
             $stmt->bindValue(':tipo_movimiento', $datos['tipo_movimiento'], PDO::PARAM_STR);
             $stmt->bindValue(':fecha_movimiento', $datos['fecha_movimiento'], PDO::PARAM_STR);
             $stmt->bindValue(':nombre_articulo', $datos['nombre_articulo'], PDO::PARAM_STR);
-            $this->bindNullable($stmt, ':codigo_referencia', $datos['codigo_referencia']);
+            $this->bindNullable($stmt, ':codigo_referencia', $datos['codigo_referencia'] ?? '');
             $stmt->bindValue(':cantidad', $datos['cantidad']);
-            $this->bindNullable($stmt, ':id_bodega', $datos['id_bodega'], PDO::PARAM_INT);
-            $this->bindNullable($stmt, ':destino', $datos['destino']);
-            $this->bindNullable($stmt, ':remision', $datos['remision']);
-            $this->bindNullable($stmt, ':cotizacion', $datos['cotizacion']);
-            $this->bindNullable($stmt, ':novedad', $datos['novedad']);
-            $this->bindNullable($stmt, ':observacion', $datos['observacion']);
-            $stmt->bindValue(':id_usuario_registra', (int) $datos['id_usuario_registra'], PDO::PARAM_INT);
+            $this->bindNullable($stmt, ':id_bodega', $datos['id_bodega'] ?? '', PDO::PARAM_INT);
+            $this->bindNullable($stmt, ':destino', $datos['destino'] ?? '');
+            $this->bindNullable($stmt, ':remision', $datos['remision'] ?? '');
+            $this->bindNullable($stmt, ':cotizacion', $datos['cotizacion'] ?? '');
+            $this->bindNullable($stmt, ':novedad', $datos['novedad'] ?? '');
+            $this->bindNullable($stmt, ':observacion', $datos['observacion'] ?? '');
+            $stmt->bindValue(':id_usuario_registra', (int) ($datos['id_usuario_registra'] ?? 0), PDO::PARAM_INT);
 
             if ($stmt->execute()) {
                 return (int) $this->conn->lastInsertId();
