@@ -3,6 +3,9 @@
 
 // INYECTAMOS LAS GLOBALES AQUÍ PARA QUE TODO EL SISTEMA LAS VEA
 require_once __DIR__ . '/config_global.php';
+
+// Envío de correos centralizado (Microsoft Graph API + OAuth2)
+require_once __DIR__ . '/mailer_graph.php';
 class Conexion
 {
     // Configuración

@@ -97,7 +97,7 @@
                     console.error("XHR Response:", xhr.responseText);
 
                     // Alerta informativa con el verdadero culpable
-                    alert("¡Cuidado bro! El servidor respondió con un error. Revisa la consola (F12) o asegúrate de que PHPMailer esté instalado.");
+                    alert("¡Cuidado bro! El servidor respondió con un error. Revisa la consola (F12) o la configuración de correo.");
                 }
             });
         });

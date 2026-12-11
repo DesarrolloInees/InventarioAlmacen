@@ -10,15 +10,9 @@ define('URL_SISTEMA', 'http://localhost/InventarioAlmacen/'); // Cambiar cuando 
 define('ZONA_HORARIA', 'America/Bogota');
 
 /* =========================================================
-    2. CONFIGURACIÓN DE ALERTAS DE INVENTARIO (SMTP)
+    2. CONFIGURACIÓN DE ALERTAS DE INVENTARIO (Correo: Microsoft Graph / OAuth2)
 ========================================================= */
-define('ALERTAS_SMTP_HOST', 'smtp.gmail.com');
-define('ALERTAS_SMTP_USER', 'ineesmensajesautomaticos@gmail.com');
-define('ALERTAS_SMTP_PASS', 'bhoh svdq qvfl rxwy');
-define('ALERTAS_SMTP_PORT', 465);
-define('ALERTAS_SMTP_SECURE', 'ssl'); 
 
-define('ALERTAS_REMITENTE_EMAIL', 'ineesmensajesautomaticos@gmail.com');
 define('ALERTAS_REMITENTE_NOMBRE', 'Alertas I-Nexis Almacén');
 define('ALERTAS_CORREO_DESTINO', 'supervisorsat@inees.co; laboratorio@inees.co; almacen@inees.co; desarrollo@inees.co');
 

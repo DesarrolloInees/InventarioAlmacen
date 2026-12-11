@@ -7,8 +7,8 @@ require_once __DIR__ . '/../../config/conexion.php';
 require_once __DIR__ . '/../../models/notificacion/notificacionInventarioModelo.php';
 require_once __DIR__ . '/../../../vendor/autoload.php'; 
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
+// El envío de correos se realiza de forma centralizada mediante
+// Microsoft Graph API (ver app/config/mailer_graph.php → enviarCorreoGraph()).
 
 date_default_timezone_set('America/Bogota');
 
@@ -40,36 +40,25 @@ class NotificacionInventarioControlador
 
     private function enviarCorreoAlerta($destinatario, $asunto, $cuerpo)
     {
-        $mail = new PHPMailer(true);
         try {
-            $mail->isSMTP();
-            $mail->Host       = ALERTAS_SMTP_HOST;
-            $mail->SMTPAuth   = true;
-            $mail->Username   = ALERTAS_SMTP_USER;
-            $mail->Password   = ALERTAS_SMTP_PASS;
-            $mail->SMTPSecure = ALERTAS_SMTP_PORT == 465 ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
-            $mail->Port       = ALERTAS_SMTP_PORT;
-            $mail->CharSet    = 'UTF-8';
-
-            $mail->setFrom(ALERTAS_REMITENTE_EMAIL, ALERTAS_REMITENTE_NOMBRE);
+            $cuerpo = $cuerpo . "<br><br><hr><small>Reporte automatizado generado el " . date('Y-m-d H:i:s') . "</small>";
 
             if (ALERTAS_MODO_PRUEBA) {
-                $mail->addAddress(ALERTAS_CORREO_PRUEBAS);
+                $destinatarios = [ALERTAS_CORREO_PRUEBAS];
                 $asunto = "[MODO PRUEBA] " . $asunto;
             } else {
-                $correos = explode(';', $destinatario);
-                foreach ($correos as $c) {
-                    $mail->addAddress(trim($c));
-                }
+                // $destinatario viene separado por ';' (ALERTAS_CORREO_DESTINO)
+                $destinatarios = $destinatario;
             }
 
-            $mail->isHTML(true);
-            $mail->Subject = $asunto;
-            $mail->Body    = $cuerpo . "<br><br><hr><small>Reporte automatizado generado el " . date('Y-m-d H:i:s') . "</small>";
+            // Envío centralizado vía Microsoft Graph API (OAuth2)
+            enviarCorreoGraph($destinatarios, $asunto, $cuerpo, null, [
+                'from_name' => ALERTAS_REMITENTE_NOMBRE,
+            ]);
             
-            return $mail->send();
-        } catch (Exception $e) {
-            error_log("[Alerta Stock SMTP] Error enviando correo: " . $mail->ErrorInfo);
+            return true;
+        } catch (\Throwable $e) {
+            error_log("[Alerta Stock] Error enviando correo (Graph): " . $e->getMessage());
             return false;
         }
     }

@@ -5,8 +5,8 @@ if (!defined('ENTRADA_PRINCIPAL')) die("Acceso denegado.");
 
 require_once __DIR__ . '/../../config/conexion.php';
 
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\Exception;
+// El envío de correos se realiza de forma centralizada mediante
+// Microsoft Graph API (ver app/config/mailer_graph.php → enviarCorreoGraph()).
 
 class solicitarCodigoControlador
 {
@@ -65,28 +65,17 @@ class solicitarCodigoControlador
 
     private function ejecutarEnvioEmail($email, $codigo)
     {
-        require_once __DIR__ . '/../../../vendor/autoload.php';
-        // ... (Tu código de PHPMailer sigue igual) ...
-        $mail = new PHPMailer(true);
         try {
-            $mail->isSMTP();
-            $mail->Host       = 'smtp.gmail.com';
-            $mail->SMTPAuth   = true;
-            $mail->Username   = 'ineesmensajesautomaticos@gmail.com';
-            $mail->Password   = 'bhoh svdq qvfl rxwy'; // OJO: Usa variables de entorno
-            $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-            $mail->Port       = 465;
-            $mail->CharSet    = 'UTF-8';
+            $asunto = 'Tu codigo de recuperacion I-Nexis';
+            $cuerpoHtml = "Hola,<br><br>Tu código es: <b>$codigo</b>";
+            $textoAlternativo = "Hola, tu código es: $codigo";
 
-            $mail->setFrom('ineesmensajesautomaticos@gmail.com', 'Sistema I-Nexis');
-            $mail->addAddress($email);
-            $mail->isHTML(true);
-            $mail->Subject = 'Tu codigo de recuperacion I-Nexis';
-            $mail->Body    = "Hola,<br><br>Tu código es: <b>$codigo</b>";
-
-            $mail->send();
-        } catch (Exception $e) {
-            error_log("Error Mailer: " . $mail->ErrorInfo);
+            // Envío centralizado vía Microsoft Graph API (OAuth2)
+            enviarCorreoGraph([$email], $asunto, $cuerpoHtml, $textoAlternativo, [
+                'from_name' => 'Sistema I-Nexis',
+            ]);
+        } catch (\Throwable $e) {
+            error_log("Error enviando código de recuperación (Graph): " . $e->getMessage());
         }
     }
 }
